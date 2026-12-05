@@ -292,6 +292,11 @@ func _on_extend_meld() -> void:
 		_refresh_message()
 		return
 	var selected := hand_view.selected_ids()
+	var player_id := service.current_player_id()
+	# Una sola carta que ocupa el lugar de un joker de la seguidilla: se cambia por el joker
+	if selected.size() == 1 and service.would_replace_joker(player_id, _selected_meld_id, selected[0]):
+		_apply_and_refresh(service.replace_joker(player_id, _selected_meld_id, selected[0]))
+		return
 	_apply_and_refresh(service.extend_meld(service.current_player_id(), _selected_meld_id, selected))
 
 
@@ -353,6 +358,11 @@ func _handle_events(events: Array) -> void:
 				str(buyer.get("name", "?")), service.current_player_name()]
 		elif event_type == Events.PURCHASE_CLOSED and not bool(data.get("bought", false)):
 			_last_message = "Nadie compró el descarte. Sigue el turno de %s." % service.current_player_name()
+		elif event_type == Events.JOKER_REPLACED:
+			var thief := _player_by_id(service.view(), int(data.get("player_id", -1)))
+			_last_message = "%s recuperó el joker de la seguidilla. Puede usarlo en una jugada o descartarlo con otra carta encima." % str(thief.get("name", "?"))
+		elif event_type == Events.CARD_DISCARDED and bool(data.get("turn_continues", false)):
+			_last_message = "Joker descartado: ahora descarta otra carta encima para terminar el turno."
 		elif event_type == Events.ROUND_ENDED:
 			_last_message = "Ronda terminada."
 		elif event_type == Events.MATCH_ENDED:

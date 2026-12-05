@@ -101,6 +101,23 @@ func extend_meld(player_id: int, meld_id: StringName, card_ids: Array[StringName
 func discard(player_id: int, card_id: StringName) -> Array[Dictionary]:
 	return apply(CommandDiscardCard.new(player_id, card_id))
 
+## Cambia un joker de una seguidilla de la mesa por la carta natural de la mano que representa;
+## el joker pasa a la mano de quien hace la jugada.
+func replace_joker(player_id: int, meld_id: StringName, card_id: StringName) -> Array[Dictionary]:
+	return apply(CommandReplaceJoker.new(player_id, meld_id, card_id))
+
+
+## True si esa carta de la mano ocupa el lugar de un joker de esa seguidilla (la UI la usa para
+## decidir entre "pegar" y "reemplazar el joker").
+func would_replace_joker(player_id: int, meld_id: StringName, card_id: StringName) -> bool:
+	if state == null or state.current_round == null:
+		return false
+	var player := state.player_by_id(player_id)
+	var meld := state.current_round.meld_by_id(meld_id)
+	if player == null or meld == null:
+		return false
+	var card := player.card_by_id(card_id)
+	return card != null and not engine.validator.joker_replacement(meld, card).is_empty()
 
 func buy_discard(player_id: int) -> Array[Dictionary]:
 	return apply(CommandBuyDiscard.new(player_id))

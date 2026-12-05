@@ -42,7 +42,7 @@ func validate(cards: Array[CardInstance], expected_kind: StringName = &"") -> Va
 
 ## Trío: mínimo trio_min_cards cartas del mismo valor (el palo no importa; sin tope si
 ## trio_max_cards es 0), con hasta max_jokers_trio joker y al menos min_naturals
-## naturales. Si joker_must_be_interior, el joker no puede ir en un extremo.
+## naturales.
 func validate_trio(cards: Array[CardInstance]) -> ValidationResult:
 	var base := _check_cards(cards)
 	if not base.ok:
@@ -74,8 +74,7 @@ func validate_trio(cards: Array[CardInstance]) -> ValidationResult:
 
 ## Seguidilla: mínimo run_min_cards (y máximo run_max_cards) cartas consecutivas del
 ## mismo palo siguiendo config.sequence_ranks. El As solo puede ir al inicio
-## (bajo) o al final (alto), nunca en medio, dando la vuelta (Q-K-A-2) ni en los
-## dos extremos a la vez. Los jokers ocupan el lugar de una carta faltante y, si
+## (bajo) o al final (alto), nunca en medio, dando la vuelta (Q-K-A-2). Los jokers ocupan el lugar de una carta faltante y, si
 ## joker_must_be_interior, van entre naturales y sin quedar pegados entre sí.
 ## El resultado trae ace_mode: LOW, HIGH o NONE.
 func validate_run(cards: Array[CardInstance]) -> ValidationResult:
@@ -196,6 +195,9 @@ func extension_variants(meld: Meld, extra_cards: Array[CardInstance]) -> Array[D
 ## {"joker": CardInstance, "cards": Array[CardInstance], "ace_mode": StringName}.
 func joker_replacement(meld: Meld, replacement: CardInstance) -> Dictionary:
 	if meld == null or replacement == null or replacement.is_joker():
+		return {}
+	# Solo en seguidillas: en un trío el joker no representa una carta concreta, así que no se reemplaza
+	if meld.kind != Meld.KIND_RUN:
 		return {}
 	for slot in meld.joker_slots():
 		var arranged: Array[CardInstance] = []

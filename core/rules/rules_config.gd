@@ -75,7 +75,7 @@ var all_at_once_allows_discard: bool = true
 ## final: se baja la mano completa). Toda jugada cuyo tipo no esté en `pattern` se rechaza.
 var rounds: Dictionary = {
 	1: {"pattern": [KIND_TRIO, KIND_RUN], "min_cards": 7, "max_cards": 0, "exact": false},
-	2: {"pattern": [KIND_RUN, KIND_RUN], "min_cards": 8, "max_cards": 14, "exact": false},
+	2: {"pattern": [KIND_RUN, KIND_RUN], "min_cards": 8, "max_cards": 0, "exact": false},
 	3: {"pattern": [KIND_TRIO, KIND_TRIO, KIND_TRIO], "min_cards": 9, "max_cards": 0, "exact": false},
 	4: {"pattern": [KIND_TRIO, KIND_TRIO, KIND_RUN], "min_cards": 10, "max_cards": 0, "exact": true},
 }

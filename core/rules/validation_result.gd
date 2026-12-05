@@ -37,6 +37,7 @@ const MUST_CLOSE_HAND := &"MUST_CLOSE_HAND"
 const PURCHASE_NOT_ALLOWED := &"PURCHASE_NOT_ALLOWED"
 const DECK_EMPTY := &"DECK_EMPTY"
 const NOTHING_TO_TAKE := &"NOTHING_TO_TAKE"
+const JOKER_NOT_DISCARDABLE := &"JOKER_NOT_DISCARDABLE"
 
 var ok: bool = false
 ## Código estable del error (&"" si es válido).

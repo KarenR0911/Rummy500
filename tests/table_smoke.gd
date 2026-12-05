@@ -45,8 +45,7 @@ func _run() -> void:
 
 	var card_id: StringName = &""
 	for candidate in service.state.player_by_id(first_player).hand:
-		if candidate.instance_id != service.state.current_round.taken_discard_id:
-			card_id = candidate.instance_id
+		if candidate.instance_id != service.state.current_round.taken_discard_id and not candidate.is_joker():
 			break
 	table.hand_view.call("_on_card_clicked", card_id)
 	table.call("_on_discard_card")

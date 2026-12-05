@@ -46,6 +46,7 @@ var taken_discard_id: StringName = &"" ## Id de la carta que el jugador en turno
 var discard_passed_ids: Array[int] = [] ## Ids de quienes ya rechazaron comprar el descarte en esta ventana de compra (solo informativo; se limpia al cerrarla).
 var purchase_queue: Array[int] = [] ## Ventana de compra: ids de quienes aún deben decidir, en orden de turno. El primero es a quien se le pregunta ahora; vacía fuera de `PHASE_PURCHASE`.
 var meld_sequence: int = 0 ## Contador incremental para asignar ids limpios a cada `Meld`.
+var stolen_joker_ids: Array[StringName] = [] ## Jokers que el jugador en turno recuperó de una seguidilla en este turno (`CommandReplaceJoker`). Son los únicos jokers que se pueden descartar (ver `RulesEngine.can_discard_card`). 
 
 
 func _init(
@@ -211,6 +212,7 @@ func to_view() -> Dictionary:
 		"current_player_id": current_player_id(),
 		"requirement": requirement.duplicate(),
 		"taken_discard_id": taken_discard_id,
+		"stolen_joker_ids": stolen_joker_ids.duplicate(),
 		"purchase_player_id": purchase_current_id(),
 		"purchase_queue": purchase_queue.duplicate(),
 		"draw_count": draw_count,
@@ -247,6 +249,7 @@ func to_dict() -> Dictionary:
 		"meld_sequence": meld_sequence,
 		"discard_passed_ids": discard_passed_ids.duplicate(),
 		"purchase_queue": purchase_queue.duplicate(),
+		"stolen_joker_ids": stolen_joker_ids.map(func(id): return String(id)),
 	}
 
 
@@ -279,6 +282,8 @@ static func from_dict(data: Dictionary, catalog: CardCatalog) -> RoundState:
 		restored.discard_passed_ids.append(int(passed_id))
 	for queued_id in data.get("purchase_queue", []):
 		restored.purchase_queue.append(int(queued_id))
+	for stolen_id in data.get("stolen_joker_ids", []):
+		restored.stolen_joker_ids.append(StringName(stolen_id))
 
 	for meld_data in data.get("table", []):
 		if meld_data is Dictionary:

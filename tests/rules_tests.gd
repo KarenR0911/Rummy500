@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_test_run_sizes()
 	_test_jokers()
 	_test_aces()
+	_test_run_of_14()
+	_test_trio_jokers_on_table()
+	_test_joker_swap_and_discard()
 	_test_round_requirements()
 	_test_extend_melds()
 	_test_rommy_500_closes_whole_hand()
@@ -62,8 +65,11 @@ func _test_trio_sizes() -> void:
 	_expect(_validator.validate_trio(_cards(["C_7", "JOKER", "JOKER"])).code == ValidationResult.TOO_MANY_JOKERS, "trío con 2 jokers es inválido")
 	_expect(_validator.validate_trio(_cards(["C_7", "JOKER", "JOKER", "D_7"])).code == ValidationResult.TOO_MANY_JOKERS, "trío de 4 con 2 jokers es inválido")
 	_expect(_validator.validate_trio(_cards(["JOKER", "JOKER", "JOKER"])).code == ValidationResult.TOO_MANY_JOKERS, "trío de puros jokers es inválido")
-	_expect(_validator.validate_trio(_cards(["JOKER", "C_7", "D_7"])).code == ValidationResult.JOKER_NOT_INTERIOR, "joker en el extremo del trío es inválido")
-
+	_expect(_validator.validate_trio(_cards(["JOKER", "C_7", "D_7"])).ok, "trío con el joker al inicio es válido")
+	_expect(_validator.validate_trio(_cards(["C_7", "D_7", "JOKER"])).ok, "trío con el joker al final es válido")
+	_expect(_validator.validate_trio(_cards(["C_7", "D_7", "P_7", "JOKER"])).ok, "trío de 4 con el joker al final es válido")
+	_expect(_validator.validate(_cards(["D_K", "JOKER", "C_K"])).kind == Meld.KIND_TRIO, "validate reconoce un trío con joker sin pedir el tipo")
+	_expect(_validator.validate_trio(_cards(["C_7", "D_8", "JOKER"])).code == ValidationResult.MIXED_RANK, "trío con joker y valores distintos es inválido")
 
 func _test_run_sizes() -> void:
 	_expect(_validator.validate_run(_cards(["P_9", "P_10", "P_J", "P_Q"])).ok, "seguidilla de 4 es válida")
@@ -89,6 +95,150 @@ func _test_aces() -> void:
 	_expect(_validator.validate_run(_cards(["C_A", "C_2", "C_3", "C_4"])).ok, "As bajo es válido")
 	_expect(_validator.validate_run(_cards(["C_J", "C_Q", "C_K", "C_A"])).ok, "As alto es válido")
 	_expect(not _validator.validate_run(_cards(["C_Q", "C_K", "C_A", "C_2"])).ok, "Q-K-A-2 no da la vuelta")
+
+# Ids de una seguidilla completa A,2,...,K,A de un palo (14 cartas)
+func _full_run_ids(suit: String) -> Array:
+	var ids: Array = []
+	for rank in ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]:
+		ids.append("%s_%s" % [suit, rank])
+	return ids
+
+
+func _test_run_of_14() -> void:
+	var full := _validator.validate_run(_cards(_full_run_ids("P")))
+	_expect(full.ok, "seguidilla de 14 cartas (A-2-...-K-A) es válida")
+	_expect(full.ace_mode == &"BOTH", "la seguidilla de 14 usa el As bajo y el alto (ace_mode BOTH)")
+	_expect(_validator.validate(_cards(_full_run_ids("C"))).kind == Meld.KIND_RUN, "validate reconoce la seguidilla de 14 sin pedir el tipo")
+
+	var thirteen_low := _full_run_ids("P")
+	thirteen_low.pop_back()
+	_expect(_validator.validate_run(_cards(thirteen_low)).ace_mode == Meld.ACE_LOW, "A-2-...-K (13) usa solo el As bajo")
+	var thirteen_high := _full_run_ids("P")
+	thirteen_high.pop_front()
+	_expect(_validator.validate_run(_cards(thirteen_high)).ace_mode == Meld.ACE_HIGH, "2-...-K-A (13) usa solo el As alto")
+
+	var with_jokers := _full_run_ids("P")
+	with_jokers[4] = "JOKER"
+	with_jokers[9] = "JOKER"
+	_expect(_validator.validate_run(_cards(with_jokers)).ok, "seguidilla de 14 con jokers intercalados es válida")
+	var joker_edge := _full_run_ids("P")
+	joker_edge[13] = "JOKER"
+	_expect(not _validator.validate_run(_cards(joker_edge)).ok, "seguidilla de 14 con joker en el extremo es inválida")
+	var other_suit := _full_run_ids("P")
+	other_suit[6] = "C_7"
+	_expect(not _validator.validate_run(_cards(other_suit)).ok, "seguidilla de 14 con una carta de otro palo es inválida")
+
+	# Bajada: las 14 cartas llegan sin ordenar y el motor las acomoda solo
+	var shuffled := _cards(_full_run_ids("T"))
+	shuffled.reverse()
+	var found := false
+	for grouping in _validator.groupings(shuffled):
+		if grouping.size() == 1 and grouping[0]["kind"] == Meld.KIND_RUN and grouping[0]["ace_mode"] == &"BOTH" and grouping[0]["cards"].size() == 14:
+			found = true
+			break
+	_expect(found, "las 14 cartas sueltas se reparten en una sola seguidilla A-2-...-K-A")
+
+	# Pegar: llegar a 14 cartas con el As que falta, y no poder pasarse
+	var low_run := Meld.new(&"r1", 1, Meld.KIND_RUN, _cards(thirteen_low), Meld.ACE_LOW)
+	var add_high := _validator.extension_variants(low_run, _cards(["P_A"]))
+	_expect(not add_high.is_empty() and add_high[0]["ace_mode"] == &"BOTH", "A-2-...-K + As alto llega a 14 cartas")
+	var high_run := Meld.new(&"r2", 1, Meld.KIND_RUN, _cards(thirteen_high), Meld.ACE_HIGH)
+	var add_low := _validator.extension_variants(high_run, _cards(["P_A"]))
+	_expect(not add_low.is_empty() and add_low[0]["append_to_end"] == false, "2-...-K-A + As bajo al inicio llega a 14 cartas")
+	var full_run := Meld.new(&"r3", 1, Meld.KIND_RUN, _cards(_full_run_ids("P")), &"BOTH")
+	_expect(not _validator.can_extend(full_run, _cards(["P_2"])).ok, "a una seguidilla de 14 cartas no se le puede pegar nada")
+	_expect(not _validator.can_extend(low_run, _cards(["P_A", "P_A"])).ok, "no se pegan dos Ases a A-2-...-K")
+
+
+# Jokers en los tríos de la mesa (se pueden pegar, pero NO se reemplazan) y reemplazo en seguidillas
+func _test_trio_jokers_on_table() -> void:
+	var plain := Meld.new(&"t1", 1, Meld.KIND_TRIO, _cards(["C_7", "D_7", "P_7"]), Meld.ACE_NONE)
+	_expect(_validator.can_extend(plain, _cards(["JOKER"])).ok, "se puede pegar un joker a un trío de 7")
+	var with_joker := Meld.new(&"t2", 1, Meld.KIND_TRIO, _cards(["C_7", "JOKER", "P_7"]), Meld.ACE_NONE)
+	_expect(_validator.can_extend(with_joker, _cards(["T_7"])).ok, "se puede pegar un 7 a un trío que ya tiene joker")
+	_expect(not _validator.can_extend(with_joker, _cards(["JOKER"])).ok, "no se pega un segundo joker a un trío (máximo uno)")
+	var joker_last := Meld.new(&"t3", 1, Meld.KIND_TRIO, _cards(["C_7", "D_7", "JOKER"]), Meld.ACE_NONE)
+	_expect(_validator.can_extend(joker_last, _cards(["P_7"])).ok, "se puede pegar un 7 a un trío cuyo joker quedó al final")
+	_expect(_validator.joker_replacement(joker_last, _cards(["P_7"])[0]).is_empty(), "el joker de un trío NO se puede reemplazar")
+
+	var run_with_joker := Meld.new(&"s1", 1, Meld.KIND_RUN, _cards(["P_4", "P_5", "JOKER", "P_7"]), Meld.ACE_NONE)
+	_expect(not _validator.joker_replacement(run_with_joker, _cards(["P_6"])[0]).is_empty(), "el 6 del mismo palo reemplaza al joker de 4-5-JK-7")
+	_expect(_validator.joker_replacement(run_with_joker, _cards(["D_6"])[0]).is_empty(), "un 6 de otro palo no reemplaza al joker")
+	_expect(_validator.joker_replacement(run_with_joker, _cards(["P_8"])[0]).is_empty(), "el 8 no reemplaza al joker de 4-5-JK-7")
+
+	# Bajar: el orden en que se eligen las cartas no importa
+	var found := false
+	for grouping in _validator.groupings(_cards(["C_7", "D_7", "JOKER"])):
+		if grouping.size() == 1 and grouping[0]["kind"] == Meld.KIND_TRIO:
+			found = true
+			break
+	_expect(found, "un trío con joker se reconoce al bajarlo, en cualquier orden")
+	var r1_joker: Array = [_cards(["C_7", "D_7", "JOKER"]), _cards(["P_9", "P_10", "P_J", "P_Q"])]
+	_expect(_requirements.check_initial_meld(1, r1_joker).ok, "R1: trío con joker al final + seguidilla es válida")
+
+
+# Recuperar un joker de una seguidilla y la regla de descartes de joker
+func _test_joker_swap_and_discard() -> void:
+	var service := _service_in_draw_phase(3)
+	if service == null:
+		_expect(false, "joker: se crea la partida de prueba")
+		return
+	var state := service.state
+	var round_state := state.current_round
+	var first: int = round_state.current_player_id()
+	var player := state.player_by_id(first)
+	var order: Array[int] = round_state.turn_order
+	var other: int = order[(order.find(first) + 1) % order.size()]
+
+	# Escena armada a mano: el jugador ya se bajó, está en ACTION y en la mesa hay una seguidilla y un trío con joker
+	player.is_down = true
+	round_state.phase = RoundState.PHASE_ACTION
+	var run_meld := Meld.new(&"t-run", other, Meld.KIND_RUN, _cards(["P_4", "P_5", "JOKER", "P_7"]), Meld.ACE_NONE)
+	var trio_meld := Meld.new(&"t-trio", other, Meld.KIND_TRIO, _cards(["C_9", "JOKER", "D_9"]), Meld.ACE_NONE)
+	round_state.table.append(run_meld)
+	round_state.table.append(trio_meld)
+	var six := _cards(["P_6"])[0]
+	var nine := _cards(["P_9"])[0]
+	var own_joker := _cards(["JOKER"])[0]
+	var filler := _cards(["T_3"])[0]
+	for extra_card in [six, nine, own_joker, filler]:
+		player.add_card(extra_card)
+
+	_expect(_is_rejected(service.discard(first, own_joker.instance_id)), "un joker de la mano (no recuperado) no se puede descartar")
+	_expect(_is_rejected(service.replace_joker(first, &"t-trio", nine.instance_id)), "el joker de un trío no se reemplaza")
+	_expect(_is_rejected(service.replace_joker(first, &"t-run", nine.instance_id)), "una carta que no encaja no reemplaza al joker")
+	_expect(service.would_replace_joker(first, &"t-run", six.instance_id), "would_replace_joker detecta el 6 de la seguidilla")
+	_expect(not service.would_replace_joker(first, &"t-trio", nine.instance_id), "would_replace_joker no aplica a tríos")
+
+	var swap_events := service.replace_joker(first, &"t-run", six.instance_id)
+	_expect(_has_event(swap_events, Events.JOKER_REPLACED), "el 6 reemplaza al joker (JOKER_REPLACED)")
+	_expect(run_meld.joker_slots().is_empty() and run_meld.cards.size() == 4, "la seguidilla queda completa, sin joker")
+	var stolen_id := StringName(str(_event_data(swap_events, Events.JOKER_REPLACED).get("stolen_joker", {}).get("instance_id", "")))
+	_expect(player.has_card(stolen_id), "el joker recuperado pasa a la mano de quien hizo la jugada")
+	_expect(round_state.stolen_joker_ids.has(stolen_id), "el joker recuperado queda anotado para este turno")
+
+	# Primer descarte: el joker recuperado. No cierra el turno.
+	var hand_before := player.hand.size()
+	var joker_events := service.discard(first, stolen_id)
+	_expect(not _is_rejected(joker_events), "el joker recuperado se puede descartar")
+	_expect(service.current_player_id() == first and service.phase() == RoundState.PHASE_ACTION, "descartar el joker no cierra el turno")
+	_expect(player.hand.size() == hand_before - 1, "el joker salió de la mano")
+	_expect(round_state.deck.peek_discard().instance_id == stolen_id, "el joker queda arriba del descarte")
+	_expect(_is_rejected(service.discard(first, own_joker.instance_id)), "solo hay un descarte de joker por turno")
+
+	# Segundo descarte: una carta normal encima del joker. Ahora sí se cierra el turno.
+	var close_events := service.discard(first, filler.instance_id)
+	_expect(not _is_rejected(close_events), "el descarte normal encima del joker es válido")
+	_expect(service.current_player_id() == other and service.phase() == RoundState.PHASE_DRAW, "el turno pasa al siguiente jugador")
+	_expect(round_state.deck.peek_discard().instance_id == filler.instance_id, "la carta normal queda encima del joker")
+	_expect(round_state.stolen_joker_ids.is_empty(), "al cambiar de turno se limpia la lista de jokers recuperados")
+
+	# Salvaguarda: si en la mano solo quedan jokers, se pueden descartar
+	var lone := _cards(["JOKER"])[0]
+	var other_player := state.player_by_id(other)
+	other_player.hand.clear()
+	other_player.add_card(lone)
+	_expect(service.engine.can_discard_card(state, other, lone.instance_id).ok, "si solo queda un joker en la mano se puede descartar")
 
 
 func _test_round_requirements() -> void:
@@ -127,7 +277,6 @@ func _test_round_requirements() -> void:
 	_expect(_requirements.check_initial_meld(4, r4_ok).ok, "R4: dos tríos + seguidilla (10 cartas) es válida")
 	var r4_short: Array = [_cards(["C_7", "D_7", "P_7"]), _cards(["C_9", "D_9", "P_9"]), _cards(["T_3", "T_4", "T_5"])]
 	_expect(not _requirements.check_initial_meld(4, r4_short).ok, "R4: con 9 cartas no se puede cerrar")
-
 
 func _test_extend_melds() -> void:
 	var trio := Meld.new(&"m1", 1, Meld.KIND_TRIO, _cards(["C_7", "D_7", "P_7"]), Meld.ACE_NONE)
@@ -268,7 +417,11 @@ func _test_purchase_one_by_one() -> void:
 	_expect(int(_event_data(draw_events, Events.PURCHASE_OFFERED).get("player_id", -1)) == second, "compra: PURCHASE_OFFERED avisa a quien le toca")
 	_expect(state.player_by_id(first).hand.size() == 11, "compra: el jugador en turno ya tiene la carta del mazo")
 
-	var first_card_id: StringName = state.player_by_id(first).hand[0].instance_id
+	var first_card_id: StringName = &""
+	for held in state.player_by_id(first).hand: # una carta que no sea joker (los jokers no se descartan)
+		if not held.is_joker():
+			first_card_id = held.instance_id
+			break
 	_expect(_is_rejected(service.discard(first, first_card_id)), "compra: el jugador en turno no puede descartar mientras se decide la compra")
 	_expect(_is_rejected(service.take_discard(first)), "compra: el jugador en turno ya no puede tomar el descarte")
 	_expect(_is_rejected(service.buy_discard(third)), "compra: el tercero no puede comprar antes de que le toque")

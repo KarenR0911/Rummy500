@@ -61,6 +61,10 @@ func can_execute(state: MatchState) -> bool:
 		result_message = "Jugada inválida o inexistente en la mesa."
 		return false
 
+	if meld.kind != Meld.KIND_RUN:
+		result_message = "Solo se puede reemplazar un Joker en una seguidilla; en los tríos no."
+		return false
+
 	if meld.joker_slots().is_empty():
 		result_message = "Esta jugada no tiene ningún Joker para reemplazar."
 		return false
@@ -98,6 +102,9 @@ func execute(state: MatchState) -> bool:
 
 	# El comodín liberado pasa de la mesa a la mano del jugador
 	player.add_card(stolen_joker)
+
+	# Puedes descartarlo (junto con otra carta encima); ver `RulesEngine.can_discard_card`
+	round_state.stolen_joker_ids.append(stolen_joker.instance_id)
 
 	# Actualiza de forma atómica el orden de cartas y el modo del As en el Meld
 	meld.replace_cards(ordered_cards, new_ace_mode)

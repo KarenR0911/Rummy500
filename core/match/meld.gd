@@ -31,6 +31,7 @@ const KIND_RUN := &"RUN" # Seguidilla: cartas consecutivas del mismo palo.
 const ACE_NONE := &"NONE" # No aplica (tríos y seguidillas sin As).
 const ACE_LOW := &"LOW" # El As cuenta como 1 (A-2-3-4).
 const ACE_HIGH := &"HIGH" # El As cuenta como 14 (J-Q-K-A).
+const ACE_BOTH := &"BOTH" # Seguidilla de 14 cartas: As bajo al inicio y As alto al final.
 
 
 var id: StringName = &"" ## Identificador único de la jugada en la mesa (ej. "r1-m01").

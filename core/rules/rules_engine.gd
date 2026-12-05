@@ -106,10 +106,23 @@ func can_discard_card(state: MatchState, player_id: int, card_id: StringName) ->
 		return ValidationResult.fail(ValidationResult.CARD_NOT_IN_HAND, "No tienes esa carta en la mano.")
 	if state.current_round.taken_discard_id == card_id:
 		return ValidationResult.fail(ValidationResult.DISCARD_TAKEN_CARD, "No puedes descartar en este mismo turno la carta que acabas de tomar del descarte.")
+	var card := player.card_by_id(card_id)
+	if card != null and card.is_joker() and not _may_discard_joker(state, player, card_id):
+		return ValidationResult.fail(ValidationResult.JOKER_NOT_DISCARDABLE, "Los jokers no se pueden descartar (solo el que acabas de recuperar de una seguidilla).")
 	if is_all_at_once(state) and not config.all_at_once_allows_discard and player.hand.size() > 1:
 		return ValidationResult.fail(ValidationResult.MUST_CLOSE_HAND, "En Rommy 500 no se permite descartar si no se cierra la mano de golpe.")
 	return ValidationResult.success()
 
+# Un joker solo se puede descartar si es uno de los que este jugador recuperó de una seguidilla.
+# Salvaguarda: si en la mano solo quedan jokers, también se permite (si no, el
+# jugador no podría terminar su turno nunca).
+func _may_discard_joker(state: MatchState, player: PlayerState, card_id: StringName) -> bool:
+	if state.current_round.stolen_joker_ids.has(card_id):
+		return true
+	for held in player.hand:
+		if not held.is_joker():
+			return false
+	return true
 
 # Compra del descarte (regla opcional). Solo existe cuando el jugador en turno robó del MAZO
 # (fase PURCHASE): se pregunta a los demás uno por uno, en orden de turno, y `permission_granted`

@@ -74,15 +74,25 @@ func execute(state: MatchState) -> bool:
 	var card_label: String = card_view.get("short_label", String(card_id))
 
 	is_round_close = player.hand.is_empty()
+	# Descarte extra del joker recuperado de una seguidilla: no cierra el turno (si aún le quedan
+	# cartas, debe descartar otra encima). Solo se permite un descarte de joker por turno.
+	var is_joker_discard := discarded_card.is_joker()
+	var turn_continues := is_joker_discard and not is_round_close
+	if is_joker_discard:
+		round_state.stolen_joker_ids.clear()
 	executed = true
 	result_data = {
 		"card": discarded_card,
 		"instance_id": card_id,
 		"card_view": card_view,
 		"is_round_close": is_round_close,
+		"is_joker": is_joker_discard,
+		"turn_continues": turn_continues,
 	}
 	if is_round_close:
 		result_message = "¡%s descartó %s y CERRÓ LA RONDA!" % [player.name, card_label]
+	elif turn_continues:
+		result_message = "%s descartó el JOKER; ahora debe descartar otra carta encima." % player.name
 	else:
 		result_message = "%s descartó %s." % [player.name, card_label]
 
@@ -91,7 +101,13 @@ func execute(state: MatchState) -> bool:
 		"card": card_view,
 		"hand_size": player.hand.size(),
 		"discard_count": round_state.deck.discard_count(),
+		"is_joker": is_joker_discard,
+		"turn_continues": turn_continues,
 	}))
+
+	# Descarte de joker con cartas en mano: el turno sigue (falta el descarte normal encima)
+	if turn_continues:
+		return true
 
 	# close_turn: ronda terminada (con puntos) si la mano quedó vacía; si no, siguiente turno
 	generated_events.append_array(rules().close_turn(state, player_id))
