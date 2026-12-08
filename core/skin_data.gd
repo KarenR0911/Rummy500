@@ -27,3 +27,5 @@ extends Resource
 @export var btn_create_room_label: String = ""
 @export var btn_join_room_label: String = ""
 @export var btn_back_label: String = ""
+@export var btn_local_label: String = "PARTIDA LOCAL"
+@export var btn_start_label: String = "COMENZAR PARTIDA"

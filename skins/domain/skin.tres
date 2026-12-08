@@ -32,4 +32,6 @@ btn_exit = ExtResource("9_btnexit")
 btn_create_room = ExtResource("11_btncrear")
 btn_join_room = ExtResource("12_btnunirse")
 btn_back = ExtResource("13_btnvolver")
+btn_local_label = ""
+btn_start_label = ""
 metadata/_custom_type_script = "uid://davy14lgclfpx"

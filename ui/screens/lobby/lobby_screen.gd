@@ -12,7 +12,7 @@ func _ready() -> void:
 	bg.texture = SkinManager.skin.bg_menu
 	logo.texture = SkinManager.skin.logo
 	btn_crear.setup(SkinManager.skin.btn_create_room, SkinManager.skin.btn_create_room_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
-	btn_local.setup(SkinManager.skin.btn_play, "PARTIDA LOCAL", SkinManager.skin.accent, SkinManager.skin.sfx_click)
+	btn_local.setup(SkinManager.skin.btn_play, SkinManager.skin.btn_local_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
 	btn_unirse.setup(SkinManager.skin.btn_join_room, SkinManager.skin.btn_join_room_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
 	btn_volver.setup(SkinManager.skin.btn_back, SkinManager.skin.btn_back_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
 	AudioManager.play(SkinManager.skin.music_lobby)
@@ -23,12 +23,15 @@ func _ready() -> void:
 	btn_volver.pressed.connect(_volver_menu)
 
 func _crear_sala() -> void:
+	GameConfig.network_mode = "create"
 	get_tree().change_scene_to_file("res://ui/screens/network_lobby/network_lobby.tscn")
 
 func _partida_local() -> void:
+	GameConfig.network_mode = ""
 	get_tree().change_scene_to_file("res://ui/screens/local_setup/local_setup.tscn")
 
 func _unirse_sala() -> void:
+	GameConfig.network_mode = "join"
 	get_tree().change_scene_to_file("res://ui/screens/network_lobby/network_lobby.tscn")
 
 func _volver_menu() -> void:

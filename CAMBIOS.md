@@ -45,3 +45,20 @@ IMPORTANTE: estos cambios no se pudieron ejecutar en Godot (no estaba disponible
 - Mesa local (hotseat) sigue limitada a 6 jugadores (local_setup.tscn tiene 6 campos de nombre).
 - El servidor Python aún no tiene lógica de juego (RulesEngine); solo salas y protocolo.
 - min_players sigue en 2 (necesario para el duelo final y las pruebas).
+
+## Multijugador LAN entre dispositivos (diciembre 2026)
+- `autoload/network_manager.gd`: si el usuario escribe solo la IP, se agrega
+  automáticamente el puerto 8765 y la ruta `/ws`. Antes se intentaba el puerto 80
+  y la conexión fallaba desde cualquier otro dispositivo. También se normalizan
+  `http/https`, barras finales e IPv6.
+- `ui/screens/network_lobby/network_lobby.gd`: en Android ya no se precarga
+  `127.0.0.1`; se muestra un placeholder con la IP LAN. Se guardan la última URL
+  y el nombre en `user://network_lobby.cfg` para no reescribirlos en cada prueba.
+- `ui/screens/lobby/lobby_screen.gd` + `autoload/game_config.gd`: los botones
+  Crear sala y Unirse a sala indican el modo y el lobby enfoca la sección correcta.
+- `iniciar_servidor.ps1`: crea el entorno virtual, instala dependencias, abre el
+  firewall y muestra la URL LAN real.
+- `tests/network_url_tests.gd`: prueba la normalización de URLs.
+- `tests/network_smoke.gd`: acepta `ROMMY_WS_URL` para probar la ruta LAN real.
+- `PRESENTACION_LAN.md`: guía de crear/unirse entre PC y Android.
+- `export_presets.cfg` + `project.godot`: preset Android, icono y ETC2/ASTC.

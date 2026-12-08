@@ -25,10 +25,20 @@ func _run() -> void:
 		_finish()
 		return
 
+	var piles: CenterPilesView = table.center_piles_view
+	var scroll: ScrollContainer = table.table_scroll
+	_expect(piles != null and piles.visible, "los mazos centrales (mazo y descarte) están presentes y visibles")
+	if piles != null and scroll != null:
+		await process_frame
+		_expect(
+			not piles.get_global_rect().intersects(scroll.get_global_rect()),
+			"los mazos centrales no se superponen con el área de jugadas bajadas"
+		)
+
 	var first_player := service.current_player_id()
 	# Si el descarte inicial era un joker, el primer jugador ya lo tiene y arranca en ACTION
 	if service.phase() == RoundState.PHASE_DRAW:
-		table.call("_on_draw")
+		piles.draw_pile_clicked.emit()
 		await process_frame
 		# Robar del mazo abre la compra: se avisa a los demás uno por uno y todos rechazan
 		_expect(service.phase() == RoundState.PHASE_PURCHASE, "robar del mazo abre la ventana de compra")
@@ -52,6 +62,21 @@ func _run() -> void:
 	await process_frame
 	_expect(service.current_player_id() != first_player, "descartar pasa el turno")
 	_expect(service.phase() == RoundState.PHASE_DRAW, "el siguiente turno empieza en DRAW")
+
+	# Turno 2: verificar que el descarte muestra la carta recién descartada y que tocarla la toma vía RulesEngine
+	var second_player := service.current_player_id()
+	_expect(piles.discard_card_view.card_id == card_id, "el descarte visual muestra la carta superior recién descartada")
+	piles.discard_pile_clicked.emit()
+	await process_frame
+	_expect(service.phase() == RoundState.PHASE_ACTION, "tocar el descarte en DRAW pasa a ACTION")
+	_expect(service.state.current_round.taken_discard_id == card_id, "RulesEngine registra taken_discard_id al tomar del descarte")
+	_expect(service.state.player_by_id(second_player).hand.size() == 11, "tomar el descarte visual agrega la carta a la mano")
+	_expect(piles.discard_card_view.card_id != card_id, "la carta tomada no queda atrapada en el nodo visual del descarte")
+
+	# Tocar el descarte fuera de fase de robo debe ser rechazado por RulesEngine sin mutar la mano
+	piles.discard_pile_clicked.emit()
+	await process_frame
+	_expect(service.state.player_by_id(second_player).hand.size() == 11, "tocar el descarte en ACTION es rechazado por el motor de reglas")
 
 	table.queue_free()
 	await process_frame

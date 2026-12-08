@@ -36,15 +36,31 @@ static func back_texture() -> Texture2D:
 	return _load_texture(WHEEL_CARDS + "REVERSO.png")
 
 
+static func deck_texture() -> Texture2D:
+	if _skin_id() == "domain":
+		var stacked := _load_texture(DOMAIN_ART + "pilascartas.png")
+		if stacked != null:
+			return stacked
+	return back_texture()
+
+
+static func empty_texture() -> Texture2D:
+	return _load_texture(WHEEL_CARDS + "VACIO.png")
+
+
 static func _skin_id() -> String:
 	var skin := _skin()
 	return String(skin.id) if skin != null else "wheel"
 
 
 static func _skin() -> SkinData:
-	if SkinManager == null:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
 		return null
-	return SkinManager.skin
+	var manager := tree.root.get_node_or_null("SkinManager")
+	if manager == null:
+		return null
+	return manager.get("skin") as SkinData
 
 
 static func _load_texture(path: String) -> Texture2D:

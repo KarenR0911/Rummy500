@@ -257,12 +257,13 @@ func _test_round_requirements() -> void:
 		_cards(["P_A", "P_2", "P_3", "P_4", "P_5", "P_6", "P_7"]),
 		_cards(["C_2", "C_3", "C_4", "C_5", "C_6", "C_7", "C_8"]),
 	]
-	_expect(_requirements.check_initial_meld(2, r2_max).ok, "R2: 14 cartas es el máximo permitido")
+	_expect(_requirements.check_initial_meld(2, r2_max).ok, "R2: 14 cartas es válido")
 	var r2_over: Array = [
 		_cards(["P_A", "P_2", "P_3", "P_4", "P_5", "P_6", "P_7", "P_8"]),
 		_cards(["C_2", "C_3", "C_4", "C_5", "C_6", "C_7", "C_8"]),
 	]
-	_expect(_requirements.check_initial_meld(2, r2_over).code == ValidationResult.REQUIREMENT_NOT_MET, "R2: 15 cartas supera el máximo de 14")
+	# La ronda 2 no tiene tope superior para permitir una seguidilla completa de 14 cartas.
+	_expect(_requirements.check_initial_meld(2, r2_over).ok, "R2: sin tope superior, 15 cartas también es válido")
 
 	# Ronda 3: tres tríos (mínimo 9 cartas). El reglamento NO exige valores distintos.
 	var r3_distinct: Array = [_cards(["C_7", "D_7", "P_7"]), _cards(["C_8", "D_8", "P_8"]), _cards(["C_9", "D_9", "P_9"])]

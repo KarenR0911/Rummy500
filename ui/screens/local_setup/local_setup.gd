@@ -13,8 +13,8 @@ func _ready() -> void:
 	theme = SkinManager.skin.theme
 	bg.texture = SkinManager.skin.bg_menu
 	logo.texture = SkinManager.skin.logo
-	start_button.setup(SkinManager.skin.btn_play, "COMENZAR PARTIDA", SkinManager.skin.accent, SkinManager.skin.sfx_click)
-	back_button.setup(SkinManager.skin.btn_back, "VOLVER", SkinManager.skin.accent, SkinManager.skin.sfx_click)
+	start_button.setup(SkinManager.skin.btn_play, SkinManager.skin.btn_start_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
+	back_button.setup(SkinManager.skin.btn_back, SkinManager.skin.btn_back_label, SkinManager.skin.accent, SkinManager.skin.sfx_click)
 
 	for count in range(2, 7):
 		player_count_option.add_item("%d jugadores" % count, count)

@@ -15,7 +15,7 @@ const KIND_RUN := &"RUN"
 # --- Partida -----------------------------------------------------------------
 var version: StringName = &"v1"
 var min_players: int = 2
-var max_players: int = 11
+var max_players: int = 6
 var hand_size: int = 10
 ## Al llegar a este puntaje el jugador queda eliminado (pasa a espectador).
 var elimination_points: int = 500

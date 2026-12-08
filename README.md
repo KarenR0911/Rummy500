@@ -58,6 +58,10 @@ Los valores están en `core/rules/rules_config.gd`. Ninguna pantalla ni comando 
 4. En el lobby, usar **PARTIDA LOCAL** para configurar de 2 a 6 jugadores, o **Crear sala** / **Unirse a sala** para el lobby LAN.
 5. Para cambiar de piel, editar `autoload/game_config.gd` y poner `"domain"` o `"wheel"`.
 
+Para el multijugador en varios dispositivos, arrancar el servidor con
+`iniciar_servidor.ps1` y usar la URL LAN que imprime. La guía completa está en
+[`PRESENTACION_LAN.md`](PRESENTACION_LAN.md).
+
 ## Pruebas
 
 Con Godot 4.7.2 en el `PATH` o con la ruta al ejecutable:
@@ -66,6 +70,7 @@ Con Godot 4.7.2 en el `PATH` o con la ruta al ejecutable:
 godot --headless --path . -s res://tests/rules_tests.gd
 godot --headless --path . -s res://tests/table_smoke.gd
 godot --headless --path . -s res://tests/local_players_smoke.gd
+godot --headless --path . -s res://tests/network_url_tests.gd
 ```
 
 La prueba de red necesita el servidor encendido:
@@ -83,6 +88,13 @@ godot --headless --path . -s res://tests/network_smoke.gd
 ```
 
 La prueba de red usa dos clientes: el host crea una sala, el segundo se une, ambos se marcan listos y el host inicia. El segundo cliente debe recibir `MATCH_STARTED` con fase `WAITING_ENGINE`. Las cuatro pruebas pasaron con Godot 4.7.2-stable y Python 3.15.
+
+Para probar la ruta LAN real en lugar de loopback:
+
+```powershell
+$env:ROMMY_WS_URL="ws://192.168.0.140:8765/ws"
+godot --headless --path . -s res://tests/network_smoke.gd
+```
 
 ## Red LAN
 

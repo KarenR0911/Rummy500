@@ -16,6 +16,7 @@ signal message_received(type: String, payload: Dictionary, room: String)
 
 const PROTOCOL_VERSION := 1
 const DEFAULT_URL := "ws://127.0.0.1:8765/ws"
+const DEFAULT_PORT := 8765
 const HEARTBEAT_SECONDS := 20.0
 
 var socket: WebSocketPeer = null
@@ -221,6 +222,27 @@ func _normalize_url(raw: String) -> String:
 	elif not value.begins_with("ws://") and not value.begins_with("wss://"):
 		value = "ws://" + value
 
+	# Si el usuario escribe solo la IP (ej. 192.168.0.140), agregar el puerto
+	# por defecto del servidor. Sin esto Godot intentaría el puerto 80 y la
+	# conexión fallaría en cualquier dispositivo de la LAN.
+	var authority_start := value.find("://") + 3
+	var path_start := value.find("/", authority_start)
+	var authority := value.substr(authority_start) if path_start == -1 else value.substr(authority_start, path_start - authority_start)
+	var suffix := "" if path_start == -1 else value.substr(path_start)
+	if authority.is_empty():
+		return DEFAULT_URL
+	if not _authority_has_port(authority):
+		authority += ":%d" % DEFAULT_PORT
+	value = value.substr(0, authority_start) + authority + suffix
+
+	value = value.rstrip("/")
 	if not value.contains("/ws"):
-		value = value.rstrip("/") + "/ws"
+		value += "/ws"
 	return value
+
+
+func _authority_has_port(authority: String) -> bool:
+	if authority.begins_with("["):
+		# IPv6 entre corchetes: [::1]:8765
+		return authority.contains("]:")
+	return authority.contains(":")

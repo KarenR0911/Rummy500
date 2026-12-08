@@ -15,6 +15,8 @@ const DOMAIN_SEATS_THEME: Theme = preload("res://skins/domain/theme_seatsBar.tre
 @onready var draw_button: Button = %DrawButton
 @onready var take_button: Button = %TakeButton
 @onready var seats_bar: HBoxContainer = %SeatsBar
+@onready var center_piles_view: CenterPilesView = %CenterPilesView
+@onready var table_scroll: ScrollContainer = %TableScroll
 @onready var table_melds: HBoxContainer = %TableMelds
 @onready var message_label: Label = %MessageLabel
 @onready var hand_view: HandView = %HandView
@@ -48,6 +50,8 @@ func _ready() -> void:
 	draw_button.pressed.connect(_on_draw)
 	take_button.pressed.connect(_on_take_discard)
 	discard_button.pressed.connect(_on_take_discard)
+	center_piles_view.draw_pile_clicked.connect(_on_draw)
+	center_piles_view.discard_pile_clicked.connect(_on_take_discard)
 	play_button.pressed.connect(_on_play_melds)
 	extend_button.pressed.connect(_on_extend_meld)
 	discard_card_button.pressed.connect(_on_discard_card)
@@ -80,14 +84,21 @@ func refresh() -> void:
 	var current_name := str(current_player.get("name", "?"))
 	var round_number := int(round_data.get("number", 1))
 
+	var draw_count := int(round_data.get("draw_count", 0))
+	var discard_count := int(round_data.get("discard_count", 0))
+	var top_discard: Dictionary = round_data.get("top_discard", {})
+	var can_draw_phase := phase == RoundState.PHASE_DRAW and not service.round_over() and not service.match_over()
+	var can_draw_deck := can_draw_phase and (draw_count > 0 or discard_count > 1)
+	var can_take_discard := can_draw_phase and not top_discard.is_empty()
+
 	round_label.text = "RONDA %d" % round_number
 	turn_label.text = "TURNO: %s" % current_name
 	if service.purchase_pending():
 		turn_label.text += " · COMPRA: %s" % service.purchase_player_name()
-	deck_label.text = "MAZO: %d" % int(round_data.get("draw_count", 0))
-	var top_discard: Dictionary = round_data.get("top_discard", {})
+	deck_label.text = "MAZO: %d" % draw_count
 	discard_button.text = "DESCARTE: %s" % (str(top_discard.get("short_label", "—")) if not top_discard.is_empty() else "—")
 
+	center_piles_view.render(draw_count, discard_count, top_discard, can_draw_deck, can_take_discard)
 	_refresh_seats(view, current_id)
 	_refresh_table(view, current_id)
 	_refresh_hand(view, viewer_id)
@@ -230,11 +241,18 @@ func _refresh_message() -> void:
 
 
 func _on_draw() -> void:
+	_play_click_sfx()
 	_apply_and_refresh(service.draw(service.current_player_id()))
 
 
 func _on_take_discard() -> void:
+	_play_click_sfx()
 	_apply_and_refresh(service.take_discard(service.current_player_id()))
+
+
+func _play_click_sfx() -> void:
+	if AudioManager != null and SkinManager != null and SkinManager.skin != null:
+		AudioManager.play_sfx(SkinManager.skin.sfx_click)
 
 
 ## Muestra el aviso de compra al jugador al que le toca decidir (una sola vez por jugador).

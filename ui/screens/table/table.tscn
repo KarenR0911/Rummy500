@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dmimjnnamjqpx" path="res://ui/screens/table/table_controller.gd" id="1_table"]
 [ext_resource type="PackedScene" uid="uid://bk55w5j6b7q7h" path="res://ui/components/hand_view.tscn" id="2_hand"]
+[ext_resource type="PackedScene" path="res://ui/components/center_piles_view.tscn" id="3_piles"]
 
 [node name="TableScreen" type="Control" unique_id=1183520044]
 layout_mode = 3
@@ -32,13 +33,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 14
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_bottom = 12
 
 [node name="Layout" type="VBoxContainer" parent="Margin" unique_id=1344767017]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="TopBar" type="HBoxContainer" parent="Margin/Layout" unique_id=1011898890]
 layout_mode = 2
@@ -72,30 +73,46 @@ text = "SALIR"
 
 [node name="SeatsBar" type="HBoxContainer" parent="Margin/Layout" unique_id=89945307]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 58)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="TableScroll" type="ScrollContainer" parent="Margin/Layout" unique_id=1096101913]
+[node name="TableArea" type="VBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="CenterPilesRow" type="CenterContainer" parent="Margin/Layout/TableArea"]
+custom_minimum_size = Vector2(0, 132)
+layout_mode = 2
+
+[node name="CenterPilesView" parent="Margin/Layout/TableArea/CenterPilesRow" instance=ExtResource("3_piles")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TableScroll" type="ScrollContainer" parent="Margin/Layout/TableArea" unique_id=1096101913]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 138)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="TableMelds" type="HBoxContainer" parent="Margin/Layout/TableScroll" unique_id=491663893]
+[node name="TableMelds" type="HBoxContainer" parent="Margin/Layout/TableArea/TableScroll" unique_id=491663893]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
+alignment = 1
 
 [node name="MessageLabel" type="Label" parent="Margin/Layout" unique_id=1616192934]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 text = "Selecciona cartas y usa los botones."
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="HandScroll" type="ScrollContainer" parent="Margin/Layout" unique_id=1743817584]
-custom_minimum_size = Vector2(0, 138)
+custom_minimum_size = Vector2(0, 134)
 layout_mode = 2
 
 [node name="HandView" parent="Margin/Layout/HandScroll" unique_id=694947727 instance=ExtResource("2_hand")]

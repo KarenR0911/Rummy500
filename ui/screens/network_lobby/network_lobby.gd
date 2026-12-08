@@ -26,6 +26,8 @@ extends Control
 @onready var leave_button: Button = %LeaveButton
 @onready var back_button: Button = %BackButton
 
+const PREFS_PATH := "user://network_lobby.cfg"
+
 var _self_ready: bool = false
 var _in_room: bool = false
 var _is_host: bool = false
@@ -35,7 +37,7 @@ func _ready() -> void:
 	theme = SkinManager.skin.theme
 	bg.texture = SkinManager.skin.bg_menu
 	logo.texture = SkinManager.skin.logo
-	server_url.text = NetworkManager.DEFAULT_URL
+	_load_preferences()
 
 	for count in range(2, 12):
 		max_players.add_item("%d jugadores" % count, count)
@@ -61,7 +63,7 @@ func _ready() -> void:
 
 	_set_lobby_controls(false)
 	_show_room(false)
-	status_label.text = "Escribe la IP del host y conéctate."
+	_apply_mode_help()
 
 
 func _on_connection_state_changed(socket_state: int) -> void:
@@ -78,6 +80,10 @@ func _on_connection_state_changed(socket_state: int) -> void:
 
 
 func _on_connect() -> void:
+	if server_url.text.strip_edges().is_empty():
+		status_label.text = "Escribe la IP LAN de la PC que ejecuta el servidor (ej. 192.168.0.140)."
+		return
+	_save_preferences()
 	var error := NetworkManager.connect_to_server(server_url.text, player_name.text)
 	if error != OK:
 		status_label.text = "No se pudo conectar. Revisa la IP y que el servidor esté encendido."
@@ -242,6 +248,51 @@ func _on_disconnected(_close_code: int, reason: String) -> void:
 func _on_back() -> void:
 	NetworkManager.close()
 	get_tree().change_scene_to_file("res://ui/screens/menu/menu.tscn")
+
+
+func _load_preferences() -> void:
+	var config := ConfigFile.new()
+	var saved_url := ""
+	var saved_name := ""
+	if config.load(PREFS_PATH) == OK:
+		saved_url = str(config.get_value("network", "server_url", ""))
+		saved_name = str(config.get_value("network", "player_name", ""))
+
+	if not saved_name.is_empty():
+		player_name.text = saved_name
+
+	if OS.has_feature("mobile"):
+		# En Android 127.0.0.1 apunta al propio teléfono, no a la PC.
+		if saved_url.contains("127.0.0.1") or saved_url.contains("localhost"):
+			saved_url = ""
+		server_url.text = saved_url
+		server_url.placeholder_text = "ws://IP_DE_LA_PC:8765/ws"
+	else:
+		server_url.text = saved_url if not saved_url.is_empty() else NetworkManager.DEFAULT_URL
+
+
+func _save_preferences() -> void:
+	var config := ConfigFile.new()
+	config.set_value("network", "server_url", server_url.text.strip_edges())
+	config.set_value("network", "player_name", player_name.text.strip_edges())
+	config.save(PREFS_PATH)
+
+
+func _apply_mode_help() -> void:
+	if OS.has_feature("mobile"):
+		status_label.text = "Conéctate a la IP LAN de la PC; 127.0.0.1 no funciona desde Android."
+	else:
+		status_label.text = "Escribe la IP del host y conéctate."
+
+	match GameConfig.network_mode:
+		"create":
+			status_label.text = "Conéctate y crea la sala; comparte el código de 6 caracteres."
+			if not OS.has_feature("mobile"):
+				room_name.grab_focus()
+		"join":
+			status_label.text = "Conéctate y escribe el código de 6 caracteres del host."
+			if not OS.has_feature("mobile"):
+				join_code.grab_focus()
 
 
 func _set_lobby_controls(enabled: bool) -> void:

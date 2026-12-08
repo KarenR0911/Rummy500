@@ -7,6 +7,7 @@ var _failures: int = 0
 var _room_state_host: Dictionary = {}
 var _room_state_guest: Dictionary = {}
 var _guest_match: Dictionary = {}
+var _server_url: String = "ws://127.0.0.1:8765/ws"
 
 
 func _initialize() -> void:
@@ -14,6 +15,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var env_url := OS.get_environment("ROMMY_WS_URL").strip_edges()
+	if not env_url.is_empty():
+		_server_url = env_url
+	print("Servidor de prueba: " + _server_url)
+
 	await create_timer(1.0).timeout
 	var host := root.get_node_or_null("NetworkManager")
 	_expect(host != null, "NetworkManager está registrado como autoload")
@@ -22,7 +28,7 @@ func _run() -> void:
 		return
 
 	host.connect("room_state_received", _on_host_room_state)
-	host.call("connect_to_server", "ws://127.0.0.1:8765/ws", "GodotHost")
+	host.call("connect_to_server", _server_url, "GodotHost")
 	var host_connected := await _wait_until(func(): return str(host.get("player_id")) != "", 8.0)
 	_expect(host_connected, "el servidor responde WELCOME al host")
 	if not host_connected:
@@ -42,7 +48,7 @@ func _run() -> void:
 	root.add_child(guest)
 	guest.connect("room_state_received", _on_guest_room_state)
 	guest.connect("match_started", _on_guest_match)
-	guest.call("connect_to_server", "ws://127.0.0.1:8765/ws", "GodotGuest")
+	guest.call("connect_to_server", _server_url, "GodotGuest")
 	var guest_connected := await _wait_until(func(): return str(guest.get("player_id")) != "", 8.0)
 	_expect(guest_connected, "el servidor responde WELCOME al segundo cliente")
 
