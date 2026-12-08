@@ -29,7 +29,7 @@ from rommy.net.errors import (
 LONGITUD_NOMBRE = 20
 LONGITUD_CODIGO_SALA = 6
 JUGADORES_MINIMOS = 2
-JUGADORES_MAXIMOS = 11
+JUGADORES_MAXIMOS = 6
 
 
 class RoomManager:
