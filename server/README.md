@@ -1,6 +1,6 @@
 # Rommy 500 — Servidor Multijugador (Lobby LAN / WSS)
 
-Servidor autoritativo en Python (FastAPI + WebSockets + asyncio) que integra el trabajo de los 7 colaboradores del Equipo de Redes bajo el estándar **Protocolo v1** de `Rommy500_Arquitectura.html`.
+Servidor autoritativo en Python (FastAPI + WebSockets + asyncio) implementado bajo el estándar **Protocolo v1** para partidas multijugador en red local (LAN) y WSS.
 
 ## Estructura del entregable
 - `rommy/config.py`: Puertos, límites del protocolo v1 y detección de IP LAN.

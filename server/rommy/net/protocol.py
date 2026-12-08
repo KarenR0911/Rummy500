@@ -1,11 +1,7 @@
 """Validador estricto del Protocolo v1 (Envelope JSON de 6 llaves).
 
-Ubicación: server/rommy/net/protocol.py
-Basado en la entrega original de ID-0018 (Isai Urdaneta).
-Cambios estrictamente necesarios aplicados:
-- room: str | None (permite comandos de lobby previos a estar en una sala).
-- Emite VERSION_MISMATCH si v != 1 (antes devolvía SCHEMA_VIOLATION).
-- Valida tipos permitidos y payload exclusivo {'t'} en PING/PONG.
+Filtra los mensajes entrantes verificando tamaño máximo (64 KB), codificación
+UTF-8, formato JSON válido, versión de protocolo, esquema Pydantic y latidos.
 """
 
 from __future__ import annotations
@@ -30,11 +26,15 @@ CLIENT_MESSAGE_TYPES = frozenset(
         "START_MATCH",
         "CMD_DRAW",
         "CMD_TAKE_DISCARD",
+        "CMD_BUY_DISCARD",
         "CMD_MELD",
         "CMD_EXTEND",
         "CMD_REPLACE_JOKER",
+        "CMD_MOVE_JOKER",
         "CMD_DISCARD",
         "CMD_PASS",
+        "CMD_NEXT_ROUND",
+        "HOST_PUSH_STATE",
         "REQUEST_SNAPSHOT",
         "PING",
         "PONG",

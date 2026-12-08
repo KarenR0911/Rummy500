@@ -7,6 +7,7 @@ broadcast aislado por sala y proyección de estado con ViewFactory.
 
 from __future__ import annotations
 
+import copy
 import secrets
 from dataclasses import dataclass, field
 from typing import Any, Final
@@ -44,6 +45,8 @@ class GameRoom:
     match_id: str | None = None
     seed: int | None = None
     match_state: dict[str, Any] | None = None
+    seat_map: list[dict[str, Any]] = field(default_factory=list)
+    player_views: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def has_password(self) -> bool:
         return bool(self.password_hash)
@@ -117,8 +120,34 @@ class GameRoom:
             return False
         return all(p.connected and p.ready for p in self.players.values())
 
+    def build_seat_map(self) -> list[dict[str, Any]]:
+        """Mapea cada jugador de la sala a un seat_id 1..N compatible con MatchState."""
+        entries: list[dict[str, Any]] = []
+        for idx, pid in enumerate(self.seat_order):
+            if pid not in self.players:
+                continue
+            p = self.players[pid]
+            entries.append(
+                {
+                    "player_id": pid,
+                    "seat_id": idx + 1,
+                    "name": p.player_name,
+                    "is_host": pid == self.host_id,
+                }
+            )
+        return entries
+
+    def seat_id_for(self, player_id: str) -> int | None:
+        """Retorna el seat_id numérico (1..N) asignado a un player_id en la partida."""
+        for entry in self.seat_map:
+            if entry.get("player_id") == player_id:
+                return int(entry["seat_id"])
+        if player_id in self.seat_order:
+            return self.seat_order.index(player_id) + 1
+        return None
+
     def start_match(self, requester_id: str) -> dict[str, Any]:
-        """Inicia la partida (solo host) y genera estado inicial listo para RulesEngine."""
+        """Inicia la partida (solo host) y genera estado inicial listo para el motor."""
         if requester_id != self.host_id:
             raise RoomError(NOT_HOST, "Solo el anfitrión de la sala puede iniciar la partida.")
         if self.status != STATUS_WAITING:
@@ -132,6 +161,8 @@ class GameRoom:
         self.status = STATUS_IN_GAME
         self.match_id = f"m_{secrets.token_hex(6)}"
         self.seed = secrets.randbelow(2**31 - 1) + 1
+        self.seat_map = self.build_seat_map()
+        self.player_views.clear()
         self.match_state = {
             "match_id": self.match_id,
             "rules_version": RULES_VERSION,
@@ -142,6 +173,7 @@ class GameRoom:
             "round": 1,
             "phase": "WAITING_ENGINE",
             "turn": self.seat_order[0],
+            "seat_map": list(self.seat_map),
             "players": {
                 pid: {
                     "id": pid,
@@ -200,6 +232,8 @@ class GameRoom:
 
     def project_view_for(self, player_id: str) -> dict[str, Any]:
         """Proyecta la vista filtrada de la partida (o del lobby) para un jugador."""
+        if player_id in self.player_views:
+            return copy.deepcopy(self.player_views[player_id])
         if self.match_state is not None:
             return ViewFactory.project(self.match_state, player_id)
         return self.to_state_payload()

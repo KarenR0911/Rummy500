@@ -25,12 +25,14 @@ extends Control
 @onready var start_button: Button = %StartButton
 @onready var leave_button: Button = %LeaveButton
 @onready var back_button: Button = %BackButton
+@onready var hint_label: Label = get_node_or_null("Margin/Layout/Body/Right/Hint")
 
 const PREFS_PATH := "user://network_lobby.cfg"
 
 var _self_ready: bool = false
 var _in_room: bool = false
 var _is_host: bool = false
+var _auto_starting: bool = false
 
 
 func _ready() -> void:
@@ -64,6 +66,10 @@ func _ready() -> void:
 	_set_lobby_controls(false)
 	_show_room(false)
 	_apply_mode_help()
+	if hint_label != null:
+		hint_label.text = "El host inicia cuando todos estén listos. Al pulsar INICIAR, todos los dispositivos entran automáticamente a la mesa."
+	if GameConfig.network_mode == "create" and not OS.has_feature("mobile"):
+		call_deferred("_auto_host_connect")
 
 
 func _on_connection_state_changed(socket_state: int) -> void:
@@ -79,21 +85,58 @@ func _on_connection_state_changed(socket_state: int) -> void:
 			status_label.text = "Sin conexión."
 
 
-func _on_connect() -> void:
-	if server_url.text.strip_edges().is_empty():
-		status_label.text = "Escribe la IP LAN de la PC que ejecuta el servidor (ej. 192.168.0.140)."
+func _auto_host_connect() -> void:
+	if _auto_starting or NetworkManager.is_open():
+		return
+	_auto_starting = true
+	connect_button.disabled = true
+	server_url.text = NetworkManager.DEFAULT_URL
+	status_label.text = "Iniciando servidor LAN automáticamente..."
+	var result: Dictionary = await NetworkManager.ensure_local_server_running(NetworkManager.DEFAULT_PORT)
+	_auto_starting = false
+	connect_button.disabled = false
+	if not is_inside_tree():
+		return
+	if not bool(result.get("ok", false)):
+		status_label.text = str(result.get("message", "No se pudo iniciar el servidor local."))
 		return
 	_save_preferences()
-	var error := NetworkManager.connect_to_server(server_url.text, player_name.text)
+	var err := NetworkManager.connect_to_server(server_url.text, player_name.text)
+	if err != OK:
+		status_label.text = "No se pudo conectar al servidor local."
+
+
+func _on_connect() -> void:
+	var raw_url := server_url.text.strip_edges()
+	if raw_url.is_empty():
+		status_label.text = "Escribe la IP LAN de la PC que ejecuta el servidor (ej. 192.168.0.102)."
+		return
+	_save_preferences()
+	var normalized := NetworkManager._normalize_url(raw_url)
+	var is_local_target := normalized.contains("127.0.0.1") or normalized.contains("localhost") or normalized.contains(NetworkManager.get_lan_ip())
+	if is_local_target and not OS.has_feature("mobile") and not NetworkManager.is_local_port_open(NetworkManager.DEFAULT_PORT):
+		connect_button.disabled = true
+		status_label.text = "Iniciando servidor LAN automáticamente..."
+		var result: Dictionary = await NetworkManager.ensure_local_server_running(NetworkManager.DEFAULT_PORT)
+		connect_button.disabled = false
+		if not is_inside_tree():
+			return
+		if not bool(result.get("ok", false)):
+			status_label.text = str(result.get("message", "No se pudo iniciar el servidor local."))
+			return
+	var error := NetworkManager.connect_to_server(raw_url, player_name.text)
 	if error != OK:
 		status_label.text = "No se pudo conectar. Revisa la IP y que el servidor esté encendido."
 
 
 func _on_welcome(payload: Dictionary) -> void:
 	_set_lobby_controls(true)
-	status_label.text = "Conectado como %s (%s)." % [
+	var lan_hint := ""
+	if not OS.has_feature("mobile"):
+		lan_hint = " · IP LAN: %s" % NetworkManager.get_lan_ip()
+	status_label.text = "Conectado como %s%s." % [
 		str(payload.get("player_name", "Jugador")),
-		str(payload.get("player_id", "")),
+		lan_hint,
 	]
 	NetworkManager.list_rooms()
 
@@ -153,10 +196,12 @@ func _on_room_state(payload: Dictionary) -> void:
 	var code := str(payload.get("code", ""))
 	var host := str(payload.get("host", ""))
 	_is_host = host == NetworkManager.player_id
-	room_info.text = "SALA %s · %s · %s" % [
+	var ip_suffix := (" · IP: %s" % NetworkManager.get_lan_ip()) if (_is_host and not OS.has_feature("mobile")) else ""
+	room_info.text = "SALA %s · %s · %s%s" % [
 		code,
 		str(payload.get("name", "")),
 		str(payload.get("status", "")),
+		ip_suffix,
 	]
 
 	for child in players_box.get_children():
@@ -228,10 +273,9 @@ func _on_leave() -> void:
 	status_label.text = "Has salido de la sala."
 
 
-func _on_match_started(payload: Dictionary) -> void:
-	var view: Dictionary = payload.get("view", {})
-	var phase := str(view.get("phase", "WAITING_ENGINE"))
-	status_label.text = "Partida iniciada (fase %s). El acople del motor LAN es la siguiente fase." % phase
+func _on_match_started(_payload: Dictionary) -> void:
+	status_label.text = "Partida iniciada. Abriendo mesa de juego..."
+	get_tree().change_scene_to_file("res://ui/screens/table/table.tscn")
 
 
 func _on_server_error(code: String, message: String) -> void:

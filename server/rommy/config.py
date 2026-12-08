@@ -28,7 +28,7 @@ RATE_LIMIT_WINDOW_SECONDS: Final[float] = 1.0
 
 ROOM_CODE_LENGTH: Final[int] = 6
 MIN_PLAYERS_PER_ROOM: Final[int] = 2
-MAX_PLAYERS_PER_ROOM: Final[int] = 11
+MAX_PLAYERS_PER_ROOM: Final[int] = 6
 MAX_NAME_LENGTH: Final[int] = 20
 VALID_SKINS: Final[frozenset[str]] = frozenset({"wheel", "domain"})
 

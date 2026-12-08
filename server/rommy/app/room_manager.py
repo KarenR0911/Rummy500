@@ -1,13 +1,7 @@
 """Administración concurrente de salas en memoria RAM (Lobby multijugador).
 
-Ubicación: server/rommy/app/room_manager.py
-Basado en la entrega original de ID-0019 (Jose Flores).
-Cambios estrictamente necesarios aplicados:
-- JUGADORES_MINIMOS corregido de 4 a 2 (el reglamento admite hasta 11 jugadores).
-- Llaves JSON oficiales: 'room_code', 'name', 'max_players', 'password' (opcional), 'skin'.
-- Contraseña hasheada/verificada con auth.py (Argon2id) devolviendo WRONG_PASSWORD.
-- Saneamiento rechaza nombres vacíos tras limpiar HTML.
-- Agrega operaciones del Lobby faltantes (listar_salas, salir_sala, marcar_listo, iniciar_partida).
+Gestiona la creación, búsqueda, ingreso, salida, estado listo, inicio de partida
+y listado paginado de salas, con saneamiento de nombres y verificación Argon2id.
 """
 
 from __future__ import annotations

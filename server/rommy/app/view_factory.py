@@ -1,13 +1,7 @@
-"""
-view_factory.py — Proyección (censura) del estado global del juego.
+"""Proyección (censura) del estado global del juego por jugador.
 
-Módulo: server/rommy/app/view_factory.py
-Basado en la entrega original de ID-0022 (Ragnier Figueroa).
-Cambios estrictamente necesarios aplicados:
-- project() devuelve directamente 'view' (corrige KeyError: 'players' de su propio test y
-  evita las llaves no estándar 'event'/'data').
-- Acepta player_id int o str y players como dict o list.
-- Agrega build_state_patch() / build_state_snapshot() con el Envelope oficial v1.
+Clona el estado de partida y oculta el mazo, las cartas cubiertas del descarte
+y las manos de los rivales antes de empaquetar STATE_PATCH y STATE_SNAPSHOT.
 """
 
 import copy

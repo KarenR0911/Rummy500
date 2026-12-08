@@ -1,13 +1,7 @@
-"""Persistencia temporal de jugadores caídos, reconexión (120 s) e idempotencia.
+"""Gestión de sesiones temporales de jugadores, reconexión (120 s) e idempotencia.
 
-Ubicación: server/rommy/app/player_session.py
-Basado en la entrega original de ID-0020 (Mariana Villamizar).
-Cambios estrictamente necesarios aplicados:
-- Agrega player_name, ready, websocket y send() a PlayerSession para broadcasts del Lobby.
-- _build_welcome() empaqueta WELCOME dentro del Envelope v1 de 6 llaves.
-- Reemplaza AUTH_REJECTED / 'sesion_expirada' por AuthError(SESSION_EXPIRED) y RoomError(ROOM_NOT_FOUND).
-- handle_command / handle_command_async no retornan None ni fallan por saltos de seq (devuelven caché o OUTDATED_SEQ).
-- Agrega búsqueda por websocket (get_session_by_websocket) y soporte de websocket en mark_disconnected.
+Administra los tokens de sesión, la ventana de gracia ante desconexiones y la
+caché de respuestas por secuencia (last_seq) para evitar comandos duplicados.
 """
 
 from __future__ import annotations

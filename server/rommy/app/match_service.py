@@ -1,17 +1,13 @@
-"""Orquestador central del Lobby multijugador y punto de acople para RulesEngine.
+"""Orquestador central del Lobby multijugador y puente de partida LAN.
 
-Ubicación: server/rommy/app/match_service.py
-Conecta los módulos originales de los colaboradores:
-- ws_server.ConnectionPipeline
-- protocol.Envelope
-- player_session (funciones y diccionarios de ID-0020)
-- room_manager.RoomManager (métodos de ID-0019) + game_room.GameRoom
-- view_factory.ViewFactory (ID-0022)
+Enruta los mensajes del Protocolo v1 entre la tubería WebSocket, las sesiones
+de jugador, el gestor de salas y la proyección de vistas filtradas.
 """
 
 from __future__ import annotations
 
 import asyncio
+import copy
 from typing import TYPE_CHECKING, Any
 
 from fastapi import WebSocket
@@ -26,6 +22,7 @@ from rommy.net.errors import (
     INVALID_PAYLOAD,
     INVALID_PHASE,
     NOT_AUTHENTICATED,
+    NOT_HOST,
     NOT_IN_ROOM,
     ROOM_NOT_FOUND,
     SESSION_EXPIRED,
@@ -161,6 +158,10 @@ class MatchService:
             await self._handle_request_snapshot(websocket, envelope)
             return
 
+        if msg_type == "HOST_PUSH_STATE":
+            await self._handle_host_push_state(websocket, envelope)
+            return
+
         if msg_type.startswith("CMD_"):
             session = player_session.get_session_by_websocket(websocket)
             if session is None:
@@ -169,7 +170,7 @@ class MatchService:
                 websocket,
                 session,
                 envelope,
-                lambda: self._exec_game_command_stub(session, envelope),
+                lambda: self._exec_game_command(session, envelope),
             )
             return
 
@@ -249,13 +250,28 @@ class MatchService:
                 room = self.room_manager.obtener_sala(session.room_id)
                 if room is not None:
                     if room.status == STATUS_IN_GAME and room.match_state is not None:
-                        snapshot = ViewFactory.build_state_snapshot(
-                            room.match_state,
-                            session.player_id,
-                            seq=session.last_seq,
-                            room=room.code,
-                        )
+                        if session.player_id in room.player_views:
+                            snapshot = build_envelope(
+                                "STATE_SNAPSHOT",
+                                {
+                                    "view": copy.deepcopy(room.player_views[session.player_id]),
+                                    "seq": session.last_seq,
+                                },
+                                room=room.code,
+                                seq=session.last_seq,
+                            )
+                        else:
+                            snapshot = ViewFactory.build_state_snapshot(
+                                room.match_state,
+                                session.player_id,
+                                seq=session.last_seq,
+                                room=room.code,
+                            )
                         await self._send(websocket, snapshot)
+                        await room.broadcast(
+                            build_envelope("ROOM_STATE", room.to_state_payload(), room=room.code),
+                            exclude_player_id=session.player_id,
+                        )
                     else:
                         state_msg = build_envelope(
                             "ROOM_STATE",
@@ -419,6 +435,9 @@ class MatchService:
                 {
                     "match_id": room.match_id,
                     "seed": room.seed,
+                    "host": room.host_id,
+                    "seat_id": room.seat_id_for(pid),
+                    "seat_map": list(room.seat_map),
                     "view": projected_view,
                 },
                 room=room.code,
@@ -448,13 +467,25 @@ class MatchService:
             raise RoomError(ROOM_NOT_FOUND, "La sala no existe.")
 
         if room.match_state is not None:
-            snapshot = ViewFactory.build_state_snapshot(
-                room.match_state,
-                session.player_id,
-                seq=session.last_seq,
-                room=room.code,
-                msg_id=envelope.id,
-            )
+            if session.player_id in room.player_views:
+                snapshot = build_envelope(
+                    "STATE_SNAPSHOT",
+                    {
+                        "view": copy.deepcopy(room.player_views[session.player_id]),
+                        "seq": session.last_seq,
+                    },
+                    room=room.code,
+                    seq=session.last_seq,
+                    msg_id=envelope.id,
+                )
+            else:
+                snapshot = ViewFactory.build_state_snapshot(
+                    room.match_state,
+                    session.player_id,
+                    seq=session.last_seq,
+                    room=room.code,
+                    msg_id=envelope.id,
+                )
             await self._send(websocket, snapshot)
         else:
             await self._send(
@@ -468,11 +499,78 @@ class MatchService:
                 ),
             )
 
-    async def _exec_game_command_stub(
+    async def _handle_host_push_state(
+        self,
+        websocket: WebSocket,
+        envelope: Envelope,
+    ) -> None:
+        """Recibe vistas censuradas por jugador desde el Host y las reparte en privado."""
+        session = player_session.get_session_by_websocket(websocket)
+        if session is None:
+            raise AuthError(NOT_AUTHENTICATED, "Debe iniciar sesión antes de publicar estado.")
+        if not session.room_id:
+            raise RoomError(NOT_IN_ROOM, "El jugador no pertenece a ninguna sala.")
+        room = self.room_manager.obtener_sala(session.room_id)
+        if room is None:
+            raise RoomError(ROOM_NOT_FOUND, "La sala no existe.")
+        if session.player_id != room.host_id:
+            raise RoomError(NOT_HOST, "Solo el anfitrión puede publicar el estado de partida.")
+        if room.status != STATUS_IN_GAME:
+            raise RoomError(INVALID_PHASE, "La sala no está en partida.")
+
+        payload = envelope.payload
+        rejected = payload.get("rejected")
+        if isinstance(rejected, dict) and rejected:
+            target_id = str(rejected.get("target_player_id", ""))
+            code = str(rejected.get("code", INVALID_PHASE))
+            message = str(rejected.get("message", "Acción no permitida."))
+            rej_ack = rejected.get("ack", 0)
+            ack_int = rej_ack if isinstance(rej_ack, int) and not isinstance(rej_ack, bool) else 0
+            if target_id and room.has_player(target_id):
+                await room.send_private(
+                    target_id,
+                    build_command_rejected_envelope(
+                        code,
+                        message,
+                        ack=ack_int,
+                        room=room.code,
+                    ),
+                )
+
+        views = payload.get("views")
+        if views is None:
+            return
+        if not isinstance(views, dict):
+            raise ProtocolError(INVALID_PAYLOAD, "HOST_PUSH_STATE requiere 'views' como diccionario.")
+
+        raw_events = payload.get("events", [])
+        events = raw_events if isinstance(raw_events, list) else []
+        raw_ack = payload.get("ack", 0)
+        ack = raw_ack if isinstance(raw_ack, int) and not isinstance(raw_ack, bool) else 0
+
+        for pid, view in views.items():
+            pid_str = str(pid)
+            if not room.has_player(pid_str) or not isinstance(view, dict):
+                continue
+            room.player_views[pid_str] = copy.deepcopy(view)
+            patch_msg = build_envelope(
+                "STATE_PATCH",
+                {
+                    "events": events,
+                    "view": view,
+                    "ack": ack,
+                },
+                room=room.code,
+                seq=ack,
+            )
+            await room.send_private(pid_str, patch_msg)
+
+    async def _exec_game_command(
         self,
         session: PlayerSession,
         envelope: Envelope,
     ) -> dict[str, Any]:
+        """Reenvía comandos de partida CMD_* al Host autoritativo de la sala."""
         if not session.room_id:
             return build_command_rejected_envelope(
                 NOT_IN_ROOM,
@@ -481,11 +579,55 @@ class MatchService:
                 room=envelope.room,
                 msg_id=envelope.id,
             )
-        return build_command_rejected_envelope(
-            INVALID_PHASE,
-            "El motor de reglas (RulesEngine) aún no está acoplado a esta sala.",
-            ack=envelope.seq,
-            room=session.room_id,
+        room = self.room_manager.obtener_sala(session.room_id)
+        if room is None:
+            return build_command_rejected_envelope(
+                ROOM_NOT_FOUND,
+                "La sala no existe.",
+                ack=envelope.seq,
+                room=session.room_id,
+                msg_id=envelope.id,
+            )
+        if room.status != STATUS_IN_GAME:
+            return build_command_rejected_envelope(
+                INVALID_PHASE,
+                "La partida todavía no ha comenzado.",
+                ack=envelope.seq,
+                room=room.code,
+                msg_id=envelope.id,
+            )
+        host_session = room.players.get(room.host_id)
+        if host_session is None or not host_session.connected:
+            return build_command_rejected_envelope(
+                INVALID_PHASE,
+                "El anfitrión de la sala está desconectado.",
+                ack=envelope.seq,
+                room=room.code,
+                msg_id=envelope.id,
+            )
+
+        seat_id = room.seat_id_for(session.player_id)
+        forward_msg = build_envelope(
+            "CMD_FORWARD",
+            {
+                "command": envelope.type,
+                "sender_id": session.player_id,
+                "seat_id": seat_id,
+                "ack": envelope.seq,
+                "data": envelope.payload,
+            },
+            room=room.code,
+            seq=0,
+        )
+        await room.send_private(room.host_id, forward_msg)
+        return build_envelope(
+            "COMMAND_ACK",
+            {
+                "command": envelope.type,
+                "ack": envelope.seq,
+            },
+            room=room.code,
+            seq=envelope.seq,
             msg_id=envelope.id,
         )
 

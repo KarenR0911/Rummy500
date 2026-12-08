@@ -1,10 +1,7 @@
-"""Middleware y controlador de tráfico (Rate Limiting) por sala para FastAPI y WebSockets.
+"""Controlador de tráfico (Rate Limiting) de ventana deslizante para WebSockets y HTTP.
 
-Ubicación: server/rommy/net/rate_limit.py
-Basado en la entrega original de ID-0021 (Pastor Melendez).
-Cambios estrictamente necesarios aplicados:
-- RoomRateLimiter.enforce() lanza RateLimitError(RATE_LIMITED, ...) en lugar de HTTPException.
-- Agrega WebSocketRateLimiter para aplicar el límite de 10 cmd/s directamente sobre frames WebSocket.
+Aplica un límite de 10 comandos por segundo por sesión y por sala para prevenir
+saturación de mensajes en el servidor.
 """
 
 import asyncio
@@ -22,10 +19,10 @@ from starlette.types import ASGIApp
 from rommy.net.errors import INVALID_PAYLOAD, RATE_LIMITED, RateLimitError
 
 # ============================================================================
-# CONSTANTES ESTRICTAS DE LÍMITE Y RESPUESTAS DE ERROR (conservadas de ID-0021)
+# CONSTANTES DE LÍMITE Y RESPUESTAS DE ERROR
 # ============================================================================
 
-# B) Límite estricto de peticiones: 10 comandos por segundo por sala
+# Límite estricto de peticiones: 10 comandos por segundo por sala
 MAX_COMMANDS_PER_SECOND: Final[int] = 10
 RATE_LIMIT_WINDOW_SECONDS: Final[float] = 1.0
 MAX_TRACKED_ROOMS_BEFORE_CLEANUP: Final[int] = 1024
@@ -43,7 +40,7 @@ EXCLUDED_PATHS: Final[frozenset[str]] = frozenset(
     {"/docs", "/redoc", "/openapi.json"}
 )
 
-# C) Constantes de códigos HTTP, cabeceras y mensajes de error
+# Constantes de códigos HTTP, cabeceras y mensajes de error
 STATUS_BAD_REQUEST: Final[int] = status.HTTP_400_BAD_REQUEST
 STATUS_TOO_MANY_REQUESTS: Final[int] = status.HTTP_429_TOO_MANY_REQUESTS
 

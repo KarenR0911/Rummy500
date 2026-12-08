@@ -1,11 +1,7 @@
-"""Módulo de autenticación y hasheo criptográfico de credenciales para FastAPI.
+"""Módulo de autenticación y hasheo criptográfico de contraseñas con Argon2id.
 
-Ubicación: server/rommy/net/auth.py
-Basado en la entrega original de ID-0021 (Pastor Melendez).
-Cambios estrictamente necesarios aplicados:
-- Reemplaza HTTPException REST por AuthError con códigos estables (WRONG_PASSWORD / INVALID_PAYLOAD).
-- verify_password retorna False en contraseña vacía en vez de lanzar error.
-- Agrega hash_password_async / verify_password_async con asyncio.to_thread para no bloquear el Event Loop.
+Provee hasheo y verificación síncronos y asíncronos (asyncio.to_thread) sobre la
+llave 'password' para proteger salas privadas sin bloquear el Event Loop.
 """
 
 import asyncio
@@ -21,7 +17,7 @@ from rommy.net.errors import INVALID_PAYLOAD, WRONG_PASSWORD, AuthError
 # CONSTANTES ESTRICTAS DE CONFIGURACIÓN Y RESPUESTAS DE ERROR
 # ============================================================================
 
-# A) Variable objetivo estricta
+# Llave objetivo de credenciales
 PASSWORD_KEY: Final[str] = "password"
 
 # Parámetros recomendados por OWASP para Argon2id
@@ -31,7 +27,7 @@ ARGON2_PARALLELISM: Final[int] = 4
 ARGON2_HASH_LEN: Final[int] = 32
 ARGON2_SALT_LEN: Final[int] = 16
 
-# C) Constantes de mensajes de error (conservadas de ID-0021)
+# Constantes de mensajes de error
 ERR_INVALID_PAYLOAD_TYPE: Final[str] = (
     "El conjunto de datos de credenciales debe ser un diccionario válido."
 )

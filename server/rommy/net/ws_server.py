@@ -1,12 +1,7 @@
-"""
-Servidor asíncrono WebSocket (LAN ws:// y TLS wss://) usando FastAPI.
-Ubicación: server/rommy/net/ws_server.py
-Basado en la entrega original de ID-0017 (Hugo Muñoz).
-Cambios estrictamente necesarios aplicados:
-- PING/PONG viajan dentro del Envelope v1 de 6 llaves (compatible con protocol.py).
-- Lectura de frames crudos (websocket.receive()) -> intercept_message -> WebSocketRateLimiter -> módulos.
-- Callback on_disconnect para disparar la ventana de gracia de 120 s.
-- Soporte LAN (certfile/keyfile opcionales) manteniendo TLS obligatorio si se indican.
+"""Servidor asíncrono WebSocket (LAN ws:// y TLS wss://) con FastAPI y Uvicorn.
+
+Expone el endpoint /ws, gestiona latidos PING/PONG cada 20 segundos, valida
+mensajes con protocol.py, aplica rate limiting y despacha eventos al Lobby.
 """
 
 from __future__ import annotations
@@ -30,15 +25,11 @@ from rommy.net.errors import (
 from rommy.net.protocol import Envelope, intercept_message
 from rommy.net.rate_limit import WebSocketRateLimiter
 
-# Nomenclatura y variables estrictas requeridas (conservadas de ID-0017):
-# a) Ruta exacta de conexión
+# Constantes de endpoint y latidos WebSocket:
 WS_ENDPOINT: str = "/ws"
-# b) Tipos de mensaje de latido
 PING: str = "PING"
 PONG: str = "PONG"
-# c) Única llave permitida en el payload de latido
 HEARTBEAT_KEY: str = "t"
-# d) Intervalo estricto de latido en segundos
 HEARTBEAT_INTERVAL: int = 20
 
 ModuleHandler = Callable[[WebSocket, Envelope], Awaitable[None]]
