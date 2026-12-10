@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cid57xlgnm3u1"]
 
-[ext_resource type="Script" path="res://ui/screens/lobby/lobby_screen.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cj8qr3g1yjch0" path="res://ui/screens/lobby/lobby_screen.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://ui/components/game_button.tscn" id="2_gbtn"]
 
-[node name="LobbyScreen" type="Control"]
+[node name="LobbyScreen" type="Control" unique_id=631184208]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="Bg" type="TextureRect" parent="."]
+[node name="Bg" type="TextureRect" parent="." unique_id=2072012001]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -24,7 +24,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Logo" type="TextureRect" parent="."]
+[node name="Logo" type="TextureRect" parent="." unique_id=1154902122]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 180)
 custom_maximum_size = Vector2(400, 180)
@@ -40,7 +40,7 @@ grow_horizontal = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Centro" type="CenterContainer" parent="."]
+[node name="Centro" type="CenterContainer" parent="." unique_id=175902298]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,23 +48,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PanelBotones" type="VBoxContainer" parent="Centro"]
+[node name="PanelBotones" type="VBoxContainer" parent="Centro" unique_id=137727168]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="BtnCrear" parent="Centro/PanelBotones" instance=ExtResource("2_gbtn")]
+[node name="BtnCrear" parent="Centro/PanelBotones" unique_id=386059936 instance=ExtResource("2_gbtn")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BtnLocal" parent="Centro/PanelBotones" instance=ExtResource("2_gbtn")]
+[node name="BtnLocal" parent="Centro/PanelBotones" unique_id=2140253447 instance=ExtResource("2_gbtn")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BtnUnirse" parent="Centro/PanelBotones" instance=ExtResource("2_gbtn")]
+[node name="BtnUnirse" parent="Centro/PanelBotones" unique_id=1069849075 instance=ExtResource("2_gbtn")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BtnVolver" parent="Centro/PanelBotones" instance=ExtResource("2_gbtn")]
+[node name="BtnVolver" parent="Centro/PanelBotones" unique_id=699028883 instance=ExtResource("2_gbtn")]
 unique_name_in_owner = true
 layout_mode = 2

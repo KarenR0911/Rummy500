@@ -1,26 +1,28 @@
-[gd_resource type="Resource" script_class="SkinData" load_steps=16 format=3 uid="uid://bv6ese701errs"]
+[gd_resource type="Resource" script_class="SkinData" format=3 uid="uid://bv6ese701errs"]
 
 [ext_resource type="Script" uid="uid://davy14lgclfpx" path="res://core/skin_data.gd" id="1_imva8"]
-[ext_resource type="Texture2D" uid="uid://jovaf4mx6sh4" path="res://skins/domain/art/fondo.png" id="1_x3s0f"]
 [ext_resource type="Texture2D" uid="uid://is45dtr7tcep" path="res://skins/domain/art/fondo_juego.png" id="2_ael7j"]
 [ext_resource type="Texture2D" uid="uid://ds21gq12qcd7n" path="res://skins/domain/art/cartadetras.png" id="3_ne5sh"]
-[ext_resource type="Texture2D" uid="uid://oir85dgxy07a" path="res://skins/domain/art/titulo.png" id="4_hexnc"]
 [ext_resource type="AudioStream" uid="uid://cl11vjj5mbwgc" path="res://skins/domain/audio/musica_fondo.mp3" id="6_hexnc"]
 [ext_resource type="Theme" uid="uid://d0lexl87y3m7l" path="res://skins/domain/theme.tres" id="6_l4vkl"]
 [ext_resource type="Texture2D" uid="uid://bue5e7cm45aul" path="res://skins/domain/art/jugar_btn.png" id="7_btnplay"]
 [ext_resource type="Texture2D" uid="uid://bjfmnh2y8rkul" path="res://skins/domain/art/reglas_btn.png" id="8_btnrules"]
 [ext_resource type="Texture2D" uid="uid://c1rryjrrg0gma" path="res://skins/domain/art/salir_btn.png" id="9_btnexit"]
+[ext_resource type="Texture2D" uid="uid://d200bkuun0cnc" path="res://skins/domain/art/ROMY.png" id="9_p7751"]
 [ext_resource type="AudioStream" uid="uid://cscleyb6p5qc2" path="res://assets/audio/ui_click.wav" id="10_sfxclick"]
 [ext_resource type="Texture2D" uid="uid://bdylonyy5ch7d" path="res://skins/domain/art/crear_btn.png" id="11_btncrear"]
 [ext_resource type="Texture2D" uid="uid://h8lx28yb0do1" path="res://skins/domain/art/unirse_btn.png" id="12_btnunirse"]
 [ext_resource type="Texture2D" uid="uid://7n1ee13hs3jn" path="res://skins/domain/art/volver_btn.png" id="13_btnvolver"]
 
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_g8kw2"]
+load_path = "res://.godot/imported/fondo.png-f5f01a5bc5a60c3eb50adc3598b41c9d.ctex"
+
 [resource]
 script = ExtResource("1_imva8")
 id = &"domain"
 theme = ExtResource("6_l4vkl")
-logo = ExtResource("4_hexnc")
-bg_menu = ExtResource("1_x3s0f")
+logo = ExtResource("9_p7751")
+bg_menu = SubResource("CompressedTexture2D_g8kw2")
 bg_table = ExtResource("2_ael7j")
 card_back = ExtResource("3_ne5sh")
 music_menu = ExtResource("6_hexnc")

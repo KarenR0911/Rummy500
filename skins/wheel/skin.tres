@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="SkinData" load_steps=16 format=3 uid="uid://bkiqlewi3kaw2"]
+[gd_resource type="Resource" script_class="SkinData" format=3 uid="uid://bkiqlewi3kaw2"]
 
 [ext_resource type="Texture2D" uid="uid://b1p3cpujjxfdh" path="res://skins/wheel/art/fondos/fondo.png" id="1_8imo1"]
 [ext_resource type="Script" uid="uid://davy14lgclfpx" path="res://core/skin_data.gd" id="1_ohug7"]
 [ext_resource type="Texture2D" uid="uid://c1il0nokq0pfg" path="res://skins/wheel/art/fondos/fondo_mesa.png" id="2_plgvq"]
-[ext_resource type="Texture2D" uid="uid://dwhg6gxskxe65" path="res://skins/wheel/art/Cartas/REVERSO.png" id="3_gax51"]
 [ext_resource type="Texture2D" uid="uid://3ogw52aooxh2" path="res://skins/wheel/art/Logos/Logo_O.png" id="4_qswux"]
 [ext_resource type="AudioStream" uid="uid://5kykp0cwm54t" path="res://skins/wheel/audio/Waiting_room.ogg" id="5_gax51"]
 [ext_resource type="AudioStream" uid="uid://d01taktxsxjh1" path="res://skins/wheel/audio/Main_menu.ogg" id="6_qswux"]
+[ext_resource type="Texture2D" uid="uid://caich0f7jagah" path="res://skins/wheel/art/Cartas/REVERSO_2.png" id="7_imdbt"]
 [ext_resource type="Theme" uid="uid://cwqvxwyiss2i5" path="res://skins/wheel/theme.tres" id="8_qswux"]
 [ext_resource type="Texture2D" uid="uid://dhdixbuj3ns6b" path="res://skins/wheel/art/botones/boton_base.png" id="9_btnbase"]
 [ext_resource type="AudioStream" uid="uid://cscleyb6p5qc2" path="res://assets/audio/ui_click.wav" id="12_sfxclick"]
@@ -21,11 +21,11 @@ theme = ExtResource("8_qswux")
 logo = ExtResource("4_qswux")
 bg_menu = ExtResource("1_8imo1")
 bg_table = ExtResource("2_plgvq")
-card_back = ExtResource("3_gax51")
+card_back = ExtResource("7_imdbt")
+accent = Color(0.8, 0.67, 0.45, 1)
 music_menu = ExtResource("6_qswux")
 music_lobby = ExtResource("5_gax51")
 sfx_click = ExtResource("12_sfxclick")
-accent = Color(0.8, 0.67, 0.45, 1)
 btn_play = ExtResource("9_btnbase")
 btn_rules = ExtResource("9_btnbase")
 btn_exit = ExtResource("9_btnbase")

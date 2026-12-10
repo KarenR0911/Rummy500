@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsmenuv1whdbl"
-path="res://.godot/imported/ROMY.PNG-984e5180c559670a1e0c1e0dba707769.ctex"
+uid="uid://d200bkuun0cnc"
+path="res://.godot/imported/ROMY.png-48c298228cf161ed5cf3f3dcc26ceba7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://skins/domain/art/ROMY.PNG"
-dest_files=["res://.godot/imported/ROMY.PNG-984e5180c559670a1e0c1e0dba707769.ctex"]
+source_file="res://skins/domain/art/ROMY.png"
+dest_files=["res://.godot/imported/ROMY.png-48c298228cf161ed5cf3f3dcc26ceba7.ctex"]
 
 [params]
 

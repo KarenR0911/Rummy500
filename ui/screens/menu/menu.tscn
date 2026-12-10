@@ -109,7 +109,7 @@ offset_right = 280.0
 offset_bottom = 200.0
 grow_horizontal = 2
 grow_vertical = 2
-tooltip_text = "Forma tríos y seguidillas. Gana quien llegue a 500 puntos."
+tooltip_text = "Forma tríos y seguidillas. Pierde quien llegue a 500 puntos."
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
 [node name="Caja" type="VBoxContainer" parent="ModalReglas" unique_id=902693966]
