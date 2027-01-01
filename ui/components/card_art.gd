@@ -36,6 +36,18 @@ static func back_texture() -> Texture2D:
 	return _load_texture(WHEEL_CARDS + "REVERSO.png")
 
 
+static func deck_texture() -> Texture2D:
+	if _skin_id() == "domain":
+		var stacked := _load_texture(DOMAIN_ART + "pilascartas.png")
+		if stacked != null:
+			return stacked
+	return back_texture()
+
+
+static func empty_texture() -> Texture2D:
+	return _load_texture(WHEEL_CARDS + "VACIO.png")
+
+
 static func _skin_id() -> String:
 	var skin := _skin()
 	return String(skin.id) if skin != null else "wheel"

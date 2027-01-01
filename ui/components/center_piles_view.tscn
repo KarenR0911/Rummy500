@@ -1,0 +1,135 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/components/center_piles_view.gd" id="1_piles"]
+[ext_resource type="PackedScene" uid="uid://dflte5efxfevs" path="res://ui/components/card_view.tscn" id="2_card"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.03, 0.11, 0.07, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.72, 0.35, 0.55)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="CenterPilesView" type="HBoxContainer"]
+theme_override_constants/separation = 26
+alignment = 1
+script = ExtResource("1_piles")
+
+[node name="DeckSlot" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="DeckFrame" type="PanelContainer" parent="DeckSlot"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="DeckCardBox" type="Control" parent="DeckSlot/DeckFrame"]
+custom_minimum_size = Vector2(76, 108)
+layout_mode = 2
+
+[node name="DeckEmptyLabel" type="Label" parent="DeckSlot/DeckFrame/DeckCardBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "VACÍO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DeckCardView" parent="DeckSlot/DeckFrame/DeckCardBox" instance=ExtResource("2_card")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 108)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DeckCaption" type="Label" parent="DeckSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "MAZO (0)"
+horizontal_alignment = 1
+
+[node name="DiscardSlot" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="DiscardFrame" type="PanelContainer" parent="DiscardSlot"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="DiscardCardBox" type="Control" parent="DiscardSlot/DiscardFrame"]
+custom_minimum_size = Vector2(76, 108)
+layout_mode = 2
+
+[node name="DiscardEmptyLabel" type="Label" parent="DiscardSlot/DiscardFrame/DiscardCardBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 9
+text = "VACÍO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DiscardFallbackLabel" type="Label" parent="DiscardSlot/DiscardFrame/DiscardCardBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DiscardCardView" parent="DiscardSlot/DiscardFrame/DiscardCardBox" instance=ExtResource("2_card")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 108)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DiscardCaption" type="Label" parent="DiscardSlot"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "DESCARTE (0)"
+horizontal_alignment = 1
